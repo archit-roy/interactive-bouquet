@@ -33,8 +33,8 @@
       <button id="btnRandom" class="hdr-btn btn-emerald desktop-only" type="button" title="Generate a curated random bouquet">
         <span>✦</span><span class="hide-md">Randomise</span>
       </button>
-      <button id="btnShare" class="hdr-btn btn-rose" type="button" title="Create a shareable gift link">
-        <span>✉</span><span class="hide-sm">Gift Link</span>
+      <button id="btnShare" class="hdr-btn btn-rose" type="button" title="Share bouquet image or gift link">
+        <span>✉</span><span class="hide-sm">Share</span>
       </button>
       <button id="btnSave" class="hdr-btn btn-gold" type="button" title="Export high-resolution PNG">
         <span>↓</span><span class="hide-xs">Save</span>
@@ -370,27 +370,60 @@
     </div>
   </div>
 
-  <!-- Gift Share Modal -->
+  <!-- Gift & Image Share Modal -->
   <div id="shareModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
     <div class="modal-card modal-card-sm">
       <div class="modal-head">
         <div>
-          <h2 id="shareTitle">Send as a Digital Gift</h2>
-          <p class="modal-sub">When she opens this link, she'll unwrap a sealed envelope to reveal your bouquet &amp; note.</p>
+          <h2 id="shareTitle">Share Your Bouquet</h2>
+          <p class="modal-sub">Share the HD image directly or send an interactive wax-seal gift link.</p>
         </div>
         <button id="closeShareModal" class="modal-close" type="button" aria-label="Close">✕</button>
       </div>
       <div class="share-body">
-        <label class="input-field">
-          <span>Your Shareable Bouquet Link</span>
-          <div class="copy-row">
-            <input id="shareLinkInput" type="text" readonly />
-            <button id="btnCopyLink" class="hdr-btn btn-gold" type="button">Copy Link</button>
+        <div class="share-section">
+          <span class="share-sec-label">Share or Save HD Image (2100×2400)</span>
+          <div class="share-actions">
+            <button id="btnShareImageModal" class="hdr-btn btn-rose" type="button">📤 Share Image</button>
+            <button id="btnExportFromShare" class="hdr-btn btn-gold" type="button">↓ Save HD PNG</button>
           </div>
-        </label>
-        <div class="share-actions">
-          <button id="btnPreviewReveal" class="hdr-btn btn-emerald" type="button">✨ Preview Her Unwrap Experience</button>
-          <button id="btnExportFromShare" class="hdr-btn" type="button">↓ Download PNG Keepsake</button>
+        </div>
+
+        <div class="share-divider"></div>
+
+        <div class="share-section">
+          <label class="input-field">
+            <span>Or Send Interactive Gift Link</span>
+            <div class="copy-row">
+              <input id="shareLinkInput" type="text" readonly />
+              <button id="btnCopyLink" class="hdr-btn" type="button">Copy</button>
+            </div>
+          </label>
+          <div class="share-actions">
+            <button id="btnPreviewReveal" class="hdr-btn btn-emerald" type="button">✨ Preview Her Unwrap Experience</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile / Fallback HD Image Save Modal -->
+  <div id="imageSaveModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="imgSaveTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-head">
+        <div>
+          <h2 id="imgSaveTitle">HD Bouquet Image</h2>
+          <p class="modal-sub">Tap Share to save to Photos or send—or press &amp; hold the image below.</p>
+        </div>
+        <button id="closeImageSaveModal" class="modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="share-body img-save-body">
+        <div class="img-preview-wrap">
+          <img id="savedBouquetImg" alt="Your Bouquet HD Preview" />
+        </div>
+        <div class="share-actions img-save-actions">
+          <button id="btnNativeShareImg" class="hdr-btn btn-rose" type="button">📤 Share / Save to Photos</button>
+          <button id="btnDirectDownloadImg" class="hdr-btn btn-gold" type="button">↓ Download PNG</button>
         </div>
       </div>
     </div>
@@ -424,6 +457,7 @@
         </div>
         <div class="unwrap-btns">
           <button id="btnReplayEnvelope" class="hdr-btn" type="button">✉ Replay Seal</button>
+          <button id="btnShareGiftImg" class="hdr-btn btn-rose" type="button">📤 Share Image</button>
           <button id="btnSaveGiftPng" class="hdr-btn btn-gold" type="button">↓ Save Keepsake</button>
           <button id="btnEditGift" class="hdr-btn btn-emerald" type="button">✿ Customize / Reply</button>
         </div>
