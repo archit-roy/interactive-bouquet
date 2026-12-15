@@ -363,7 +363,7 @@
   }
 
   function onPointerDown(evt) {
-    if (evt.button === 2) return;
+    if (evt.button === 2) return; // handled by contextmenu
     const { x, y } = getCanvasCoords(evt);
     dragMoved = false;
 
@@ -391,11 +391,15 @@
       return;
     }
 
+    // Clicked empty space: close mobile drawer if open, or place bloom
     if (sidebar.classList.contains('mob-open')) {
       sidebar.classList.remove('mob-open');
       return;
     }
 
+    // If currently editing, clicking empty space returns to Place Mode cleanly OR places new?
+    // Returning to Place Mode when clicking empty space while editing prevents accidental clutter,
+    // while clicking empty space in Place Mode places a new bloom immediately!
     if (state.selectedId !== null) {
       state.selectedId = null;
       syncBloomControls();
@@ -447,6 +451,7 @@
   function onPointerUp() {
     if (dragMode === 'flower' || dragMode === 'rotate') {
       if (!dragMoved && history.length) {
+        // No actual move happened; discard redundant history snapshot
         history.pop();
         updateHistoryButtons();
       }
@@ -493,6 +498,7 @@
       stemColor: state.brush.stemColor
     };
     state.items.push(newItem);
+    // Stay in Place Mode so user can keep placing effortlessly!
     render();
   }
 
@@ -533,6 +539,7 @@
     const greens = F.FLOWER_CATALOG.filter(f => f.category === 'greenery');
 
     const items = [];
+    // Back greenery
     for (let i = 0; i < 4; i++) {
       const g = greens[Math.floor(Math.random() * greens.length)];
       const ang = -0.75 + (i / 3) * 1.5;
@@ -549,6 +556,7 @@
         stemColor: '#3f7e49'
       });
     }
+    // Focal blooms
     for (let i = 0; i < 8; i++) {
       const b = blooms[Math.floor(Math.random() * blooms.length)];
       const ang = -0.65 + (i / 7) * 1.3 + (Math.random() - 0.5) * 0.14;
@@ -797,6 +805,8 @@
   async function exportPNG() {
     const blob = await renderExportBlob();
     if (isTouchMobile()) {
+      // Mobile Safari / in-app browsers frequently block silent <a download>;
+      // show the HD image modal with native Share / Save to Photos + Download!
       openImageSaveModal(blob);
       triggerBlobDownload(blob);
       showToast('HD image ready — Save or Share');
@@ -808,6 +818,7 @@
 
   // ================= UI BUILDING & SYNC =================
   function buildUI() {
+    // 1. Blooms & Greenery grids
     const flowerGrid = document.getElementById('flowerGrid');
     const greeneryGrid = document.getElementById('greeneryGrid');
     F.FLOWER_CATALOG.forEach(item => {
@@ -828,6 +839,7 @@
       (item.category === 'bloom' ? flowerGrid : greeneryGrid).appendChild(btn);
     });
 
+    // 2. Petal & Stem Swatches
     const petalSwatches = document.getElementById('petalSwatches');
     F.PETAL_SWATCHES.forEach(sw => {
       const b = document.createElement('button');
@@ -852,6 +864,7 @@
       stemSwatches.appendChild(b);
     });
 
+    // 3. Pot Shapes & Surface Designs
     const potShapeGrid = document.getElementById('potShapeGrid');
     V.POT_SHAPES.forEach(sh => {
       const btn = document.createElement('button');
@@ -915,6 +928,7 @@
       potSwatches.appendChild(b);
     });
 
+    // 4. Paper Wraps & Ribbons
     const wrapGrid = document.getElementById('wrapGrid');
     V.WRAP_STYLES.forEach(wr => {
       const btn = document.createElement('button');
@@ -975,6 +989,7 @@
       ribbonSwatches.appendChild(b);
     });
 
+    // 5. Scenes & Frames
     const sceneGrid = document.getElementById('sceneGrid');
     S.SCENES.forEach(sc => {
       const btn = document.createElement('button');
@@ -1018,6 +1033,7 @@
       frameGrid.appendChild(btn);
     });
 
+    // 6. Presets Modal Grid
     const presetsGrid = document.getElementById('presetsGrid');
     PRESETS.forEach(pr => {
       const btn = document.createElement('button');
@@ -1121,4 +1137,468 @@
     });
 
     document.getElementById('potControls').classList.toggle('hidden', state.vesselMode !== 'pot');
-    document.get
+    document.getElementById('wrapControls').classList.toggle('hidden', state.vesselMode !== 'wrap');
+    document.getElementById('vesselScaleGroup').classList.toggle('hidden', state.vesselMode === 'none');
+
+    // Refresh pot shape & design thumbnails with current pot color & design
+    document.querySelectorAll('#potShapeGrid .choice-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.shape === state.potShape);
+      V.drawPotThumbnail(c.querySelector('canvas'), c.dataset.shape, state.potDesign, state.potColor);
+    });
+
+    document.querySelectorAll('#potDesignGrid .choice-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.design === state.potDesign);
+      V.drawPotThumbnail(c.querySelector('canvas'), state.potShape, c.dataset.design, state.potColor);
+    });
+
+    document.querySelectorAll('#potSwatches .swatch-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.hex.toLowerCase() === state.potColor.toLowerCase());
+    });
+    const pd = V.POT_DESIGNS.find(d => d.id === state.potDesign);
+    document.getElementById('potDesignName').textContent = pd ? pd.name : '';
+    const pc = V.POT_COLORS.find(c => c.hex.toLowerCase() === state.potColor.toLowerCase());
+    document.getElementById('potColorName').textContent = pc ? pc.name : '';
+
+    // Paper wraps & ribbons
+    document.querySelectorAll('#wrapGrid .choice-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.wrap === state.wrapStyle);
+      V.drawWrapThumbnail(c.querySelector('canvas'), c.dataset.wrap, state.ribbonColor);
+    });
+    const ws = V.WRAP_STYLES.find(w => w.id === state.wrapStyle);
+    document.getElementById('wrapStyleName').textContent = ws ? ws.name : '';
+
+    document.querySelectorAll('#ribbonStyleGrid .choice-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.ribbon === state.ribbonStyle);
+    });
+
+    document.querySelectorAll('#ribbonSwatches .swatch-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.hex.toLowerCase() === state.ribbonColor.toLowerCase());
+    });
+    const rc = V.RIBBON_COLORS.find(r => r.hex.toLowerCase() === state.ribbonColor.toLowerCase());
+    document.getElementById('ribbonColorName').textContent = rc ? rc.name : '';
+
+    document.getElementById('rangeVesselScale').value = state.vesselScale;
+    document.getElementById('valVesselScale').textContent = `${state.vesselScale.toFixed(2)}×`;
+  }
+
+  function syncSceneControls() {
+    document.querySelectorAll('#sceneGrid .scene-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.scene === state.scene);
+    });
+    document.getElementById('sceneNameLabel').textContent = S.getScene(state.scene).name;
+
+    document.querySelectorAll('#frameGrid .choice-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.frame === state.frame);
+    });
+
+    document.getElementById('toggleGuide').checked = state.showGuide;
+  }
+
+  function syncCardControls() {
+    document.getElementById('cardTo').value = state.card.to || '';
+    document.getElementById('cardFrom').value = state.card.from || '';
+    document.getElementById('cardMsg').value = state.card.message || '';
+    document.getElementById('cardDate').value = state.card.date || '';
+
+    document.querySelectorAll('#cardFontRow .font-opt').forEach(b => {
+      b.classList.toggle('active', b.dataset.font === state.card.font);
+    });
+    document.querySelectorAll('#waxSealRow .seal-opt').forEach(b => {
+      b.classList.toggle('active', b.dataset.seal === state.card.seal);
+    });
+    document.getElementById('btnToggleCardVis').textContent = state.card.visible ? '👁 Hide on Canvas' : '👁 Show on Canvas';
+  }
+
+  function syncAllUI() {
+    syncBloomControls();
+    syncVesselControls();
+    syncSceneControls();
+    syncCardControls();
+  }
+
+  function updateStatusAndFloriography() {
+    document.getElementById('statusCount').textContent = `Stems: ${state.items.length}`;
+
+    let vesselLabel = 'No Vessel';
+    if (state.vesselMode === 'wrap') {
+      const ws = V.WRAP_STYLES.find(w => w.id === state.wrapStyle);
+      const rc = V.RIBBON_COLORS.find(r => r.hex.toLowerCase() === state.ribbonColor.toLowerCase());
+      vesselLabel = state.ribbonStyle === 'none'
+        ? (ws ? ws.name : 'Paper Wrap')
+        : `${ws ? ws.name : 'Wrap'} · ${rc ? rc.name : 'Ribbon'}`;
+    } else if (state.vesselMode === 'pot') {
+      const ps = V.POT_SHAPES.find(p => p.id === state.potShape);
+      const pd = V.POT_DESIGNS.find(d => d.id === state.potDesign);
+      vesselLabel = `${ps ? ps.name : 'Pot'} · ${pd ? pd.name : ''}`;
+    }
+    document.getElementById('statusVessel').textContent = vesselLabel;
+
+    const sel = state.selectedId !== null ? state.items.find(it => it.id === state.selectedId) : null;
+    const meta = sel ? F.FLOWER_CATALOG.find(f => f.id === sel.type) : null;
+    document.getElementById('statusContext').textContent = meta
+      ? `Editing ${meta.name} · Drag to move or use toolbar`
+      : 'Click canvas to place · Click bloom to edit';
+
+    const floriBox = document.getElementById('floriographyBox');
+    const uniqueTypes = [...new Set(state.items.map(i => i.type))];
+    if (!uniqueTypes.length) {
+      floriBox.textContent = 'Add blooms to see the hidden floral meaning of your bouquet.';
+    } else {
+      floriBox.innerHTML = uniqueTypes.map(t => {
+        const m = F.FLOWER_CATALOG.find(f => f.id === t);
+        return m ? `<div class="flori-item"><strong>${m.name}:</strong> ${m.meaning}</div>` : '';
+      }).join('');
+    }
+  }
+
+  // ================= EVENT BINDINGS =================
+  function bindEvents() {
+    // Tabs (Desktop & Mobile)
+    function switchTab(tabId, fromMobile) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.mob-tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === `tab-${tabId}`);
+      });
+      if (fromMobile) {
+        sidebar.classList.add('mob-open');
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.addEventListener('click', () => switchTab(b.dataset.tab, false));
+    });
+    document.querySelectorAll('.mob-tab-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const alreadyOpen = sidebar.classList.contains('mob-open') && b.classList.contains('active');
+        if (alreadyOpen) sidebar.classList.remove('mob-open');
+        else switchTab(b.dataset.tab, true);
+      });
+    });
+
+    document.getElementById('drawerClose').addEventListener('click', () => {
+      sidebar.classList.remove('mob-open');
+    });
+
+    // Theme Toggle
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const isDark = document.body.classList.contains('dark');
+      document.body.classList.toggle('dark', !isDark);
+      document.body.classList.toggle('light', isDark);
+      state.theme = isDark ? 'light' : 'dark';
+      document.getElementById('themeIcon').textContent = isDark ? '☾' : '☀';
+    });
+
+    // Quick Add
+    document.getElementById('btnQuickAdd').addEventListener('click', quickAddBloom);
+
+    // Sliders (Size, Rotation, Petal Count)
+    function bindBloomSlider(id, prop, fmt, displayId) {
+      const el = document.getElementById(id);
+      let pushedForDrag = false;
+      el.addEventListener('pointerdown', () => { pushedForDrag = false; });
+      el.addEventListener('input', () => {
+        const target = getActiveTarget();
+        if (state.selectedId !== null && !pushedForDrag) {
+          pushHistory();
+          pushedForDrag = true;
+        }
+        target[prop] = Number(el.value);
+        document.getElementById(displayId).textContent = fmt(target[prop]);
+        if (state.selectedId !== null) render();
+      });
+    }
+    bindBloomSlider('rangeSize', 'size', v => `${v}`, 'valSize');
+    bindBloomSlider('rangeRotation', 'rotation', v => `${v}°`, 'valRotation');
+    bindBloomSlider('rangePetals', 'petalCount', v => `${v}`, 'valPetals');
+
+    // Edit Actions (Sidebar Banner & Floating Canvas Toolbar)
+    function doneEditing() {
+      state.selectedId = null;
+      syncBloomControls();
+      render();
+    }
+    function deleteSelected() {
+      if (state.selectedId === null) return;
+      pushHistory();
+      state.items = state.items.filter(it => it.id !== state.selectedId);
+      state.selectedId = null;
+      syncBloomControls();
+      render();
+      showToast('Bloom deleted');
+    }
+    function duplicateSelected() {
+      const sel = state.items.find(it => it.id === state.selectedId);
+      if (!sel) return;
+      pushHistory();
+      const copy = { ...sel, id: nextId++, x: Math.min(LOGICAL_W - 40, sel.x + 28), y: Math.max(40, sel.y - 18) };
+      state.items.push(copy);
+      state.selectedId = copy.id;
+      syncBloomControls();
+      render();
+    }
+    function moveLayer(dir) {
+      const idx = state.items.findIndex(it => it.id === state.selectedId);
+      if (idx === -1) return;
+      const newIdx = idx + dir;
+      if (newIdx < 0 || newIdx >= state.items.length) return;
+      pushHistory();
+      const [item] = state.items.splice(idx, 1);
+      state.items.splice(newIdx, 0, item);
+      render();
+    }
+
+    document.getElementById('btnDoneEdit').addEventListener('click', doneEditing);
+    document.getElementById('floatDone').addEventListener('click', doneEditing);
+    document.getElementById('btnDelete').addEventListener('click', deleteSelected);
+    document.getElementById('floatDel').addEventListener('click', deleteSelected);
+    document.getElementById('btnDuplicate').addEventListener('click', duplicateSelected);
+    document.getElementById('floatDup').addEventListener('click', duplicateSelected);
+    document.getElementById('btnLayerBack').addEventListener('click', () => moveLayer(-1));
+    document.getElementById('floatBack').addEventListener('click', () => moveLayer(-1));
+    document.getElementById('btnLayerFront').addEventListener('click', () => moveLayer(1));
+    document.getElementById('floatFront').addEventListener('click', () => moveLayer(1));
+
+    // Vessel Mode Segmented Control
+    document.querySelectorAll('#vesselModeSwitch .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        pushHistory();
+        state.vesselMode = btn.dataset.vmode;
+        syncVesselControls();
+        render();
+      });
+    });
+
+    const scaleSlider = document.getElementById('rangeVesselScale');
+    let pushedScale = false;
+    scaleSlider.addEventListener('pointerdown', () => { pushedScale = false; });
+    scaleSlider.addEventListener('input', () => {
+      if (!pushedScale) { pushHistory(); pushedScale = true; }
+      state.vesselScale = parseFloat(scaleSlider.value);
+      document.getElementById('valVesselScale').textContent = `${state.vesselScale.toFixed(2)}×`;
+      render();
+    });
+
+    // Guide Toggle
+    document.getElementById('toggleGuide').addEventListener('change', e => {
+      state.showGuide = e.target.checked;
+      render();
+    });
+
+    // Card Inputs
+    [
+      ['cardTo', 'to'],
+      ['cardFrom', 'from'],
+      ['cardMsg', 'message'],
+      ['cardDate', 'date']
+    ].forEach(([id, prop]) => {
+      document.getElementById(id).addEventListener('input', e => {
+        state.card[prop] = e.target.value;
+        render();
+      });
+    });
+
+    document.querySelectorAll('#cardFontRow .font-opt').forEach(b => {
+      b.addEventListener('click', () => {
+        state.card.font = b.dataset.font;
+        syncCardControls();
+        render();
+      });
+    });
+
+    document.querySelectorAll('#waxSealRow .seal-opt').forEach(b => {
+      b.addEventListener('click', () => {
+        state.card.seal = b.dataset.seal;
+        syncCardControls();
+        render();
+      });
+    });
+
+    document.getElementById('btnResetCardPos').addEventListener('click', () => {
+      state.card.x = 436;
+      state.card.y = 42;
+      state.card.visible = true;
+      syncCardControls();
+      render();
+      showToast('Card position reset');
+    });
+
+    document.getElementById('btnToggleCardVis').addEventListener('click', () => {
+      state.card.visible = !state.card.visible;
+      syncCardControls();
+      render();
+    });
+
+    // Header Actions
+    document.getElementById('btnUndo').addEventListener('click', undo);
+    document.getElementById('btnRedo').addEventListener('click', redo);
+    document.getElementById('btnClear').addEventListener('click', () => {
+      if (!state.items.length) return;
+      pushHistory();
+      state.items = [];
+      state.selectedId = null;
+      syncBloomControls();
+      render();
+      showToast('Canvas cleared');
+    });
+
+    document.getElementById('btnRandom').addEventListener('click', randomiseBouquet);
+    document.getElementById('btnRandomMob').addEventListener('click', randomiseBouquet);
+    document.getElementById('btnPresets').addEventListener('click', () => document.getElementById('presetsModal').classList.remove('hidden'));
+    document.getElementById('btnPresetsMob').addEventListener('click', () => document.getElementById('presetsModal').classList.remove('hidden'));
+    document.getElementById('closePresetsModal').addEventListener('click', closeModals);
+
+    document.getElementById('btnShare').addEventListener('click', openShareModal);
+    document.getElementById('closeShareModal').addEventListener('click', closeModals);
+    document.getElementById('closeImageSaveModal').addEventListener('click', closeModals);
+    document.getElementById('btnShareImageModal').addEventListener('click', shareBouquetImage);
+    document.getElementById('btnNativeShareImg').addEventListener('click', shareBouquetImage);
+    document.getElementById('btnDirectDownloadImg').addEventListener('click', () => {
+      if (currentExportBlob) {
+        triggerBlobDownload(currentExportBlob);
+        showToast('Download started ✓');
+      }
+    });
+    document.getElementById('btnCopyLink').addEventListener('click', () => {
+      const inp = document.getElementById('shareLinkInput');
+      inp.select();
+      navigator.clipboard?.writeText(inp.value).then(() => showToast('Gift link copied ✉'))
+        .catch(() => { document.execCommand('copy'); showToast('Gift link copied ✉'); });
+    });
+    document.getElementById('btnPreviewReveal').addEventListener('click', launchGiftReveal);
+    document.getElementById('btnExportFromShare').addEventListener('click', exportPNG);
+    document.getElementById('btnSave').addEventListener('click', exportPNG);
+
+    // Gift Reveal Overlay Actions
+    document.getElementById('btnUnwrapBouquet').addEventListener('click', unwrapEnvelope);
+    document.getElementById('btnReplayEnvelope').addEventListener('click', launchGiftReveal);
+    document.getElementById('btnShareGiftImg').addEventListener('click', shareBouquetImage);
+    document.getElementById('btnSaveGiftPng').addEventListener('click', exportPNG);
+    document.getElementById('btnEditGift').addEventListener('click', () => {
+      document.getElementById('giftRevealOverlay').classList.add('hidden');
+      if (window.location.hash.startsWith('#gift=')) {
+        historyReplaceCleanHash();
+      }
+      syncAllUI();
+      render();
+    });
+
+    // Backdrop click to close modals
+    document.querySelectorAll('.modal-backdrop').forEach(m => {
+      m.addEventListener('click', e => {
+        if (e.target === m) closeModals();
+      });
+    });
+
+    // Canvas Pointers
+    canvas.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('contextmenu', onContextMenu);
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', e => {
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo(); else undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeModals();
+        if (state.selectedId !== null) doneEditing();
+        return;
+      }
+      if (state.selectedId !== null) {
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          deleteSelected();
+        } else if (e.key === '[') {
+          moveLayer(-1);
+        } else if (e.key === ']') {
+          moveLayer(1);
+        } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+          e.preventDefault();
+          const sel = state.items.find(it => it.id === state.selectedId);
+          if (!sel) return;
+          const step = e.shiftKey ? 14 : 4;
+          if (e.key === 'ArrowLeft') sel.x -= step;
+          if (e.key === 'ArrowRight') sel.x += step;
+          if (e.key === 'ArrowUp') sel.y -= step;
+          if (e.key === 'ArrowDown') sel.y += step;
+          render();
+        }
+      }
+    });
+  }
+
+  function historyReplaceCleanHash() {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+
+  function closeModals() {
+    document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+  }
+
+  // ================= INIT =================
+  function init() {
+    if (isTouchMobile()) {
+      const hint = document.getElementById('canvasHint');
+      if (hint) hint.textContent = 'Tap to place · Tap bloom to edit · Drag to move';
+    }
+    buildUI();
+    bindEvents();
+
+    // Check if opened via #gift=... link
+    if (window.location.hash.startsWith('#gift=')) {
+      const decoded = decodeGiftPayload(window.location.hash.slice(6));
+      if (decoded) {
+        Object.assign(state, decoded);
+        syncAllUI();
+        render();
+        launchGiftReveal();
+        return;
+      }
+    }
+
+    // Default starter: Signature Kraft Roses so user immediately sees paper wrap + ribbon + blooms
+    const starter = PRESETS[0].apply();
+    state.vesselMode = starter.vesselMode;
+    state.wrapStyle = starter.wrapStyle;
+    state.ribbonStyle = starter.ribbonStyle;
+    state.ribbonColor = starter.ribbonColor;
+    state.vesselScale = starter.vesselScale;
+    state.scene = starter.scene;
+    state.frame = starter.frame;
+    state.items = starter.items.map(it => ({ ...it, id: nextId++ }));
+
+    syncAllUI();
+    updateHistoryButtons();
+    render();
+  }
+
+  init();
+})();
